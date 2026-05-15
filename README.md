@@ -51,39 +51,89 @@ calcvault/
 └── README.md
 ```
 
+## Quick Start
+
+For experienced developers, here's the fastest way to get running:
+
+```bash
+# 1. Set up database (PostgreSQL must be running)
+# Create database: calcvault
+
+# 2. Install and start backend (in terminal 1)
+cd server
+npm install
+npx prisma migrate dev --name init
+npx prisma generate
+npm run dev
+
+# 3. Install and start frontend (in terminal 2)
+cd client
+npm install
+npm run dev
+```
+
+Then open `http://localhost:3000` in your browser.
+
 ## Setup Instructions
 
 ### Prerequisites
 
-- Node.js 18+
-- PostgreSQL 14+
-- npm or yarn
+- **Node.js** 18+ (with npm or yarn)
+- **PostgreSQL** 14+ (must be running)
+- **Git** (for cloning the repository)
 
-### 1. Database Setup
+### 1. Clone and Install
 
-Make sure PostgreSQL is running and create a database named `calcvault`:
+Clone the repository (if not already done):
+
+```bash
+git clone <repository-url>
+cd calcvault
+```
+
+### 2. Database Setup
+
+Make sure PostgreSQL is running, then create a database named `calcvault`:
 
 ```sql
 CREATE DATABASE calcvault;
 ```
 
-### 2. Backend Setup
+> **Note:** If you prefer a different database name, you'll need to update the `DATABASE_URL` in `server/.env`.
 
-Navigate to the server directory and install dependencies:
+### 3. Backend Setup
+
+Open a terminal and navigate to the server directory:
 
 ```bash
 cd server
+```
+
+Install dependencies:
+
+```bash
 npm install
 ```
 
-Update the database connection in `server/.env` if needed:
+Configure environment variables in `server/.env`:
 
 ```env
+# Server port
 PORT=5001
+
+# Database connection (update with your PostgreSQL credentials)
 DATABASE_URL="postgresql://postgres:root@localhost:5432/calcvault?schema=public"
+
+# JWT secret for authentication (change this in production!)
+JWT_SECRET=your_jwt_secret_key_here
+
+# Node environment
+NODE_ENV=development
 ```
 
-Run Prisma migrations:
+> **Important:** The `.env` file contains sensitive information. Never commit it to version control. A `.env.example` file is provided with placeholder values.
+
+Run Prisma migrations to set up the database schema:
 
 ```bash
 npx prisma migrate dev --name init
@@ -98,12 +148,23 @@ npm run dev
 
 The API will be available at `http://localhost:5001`
 
-### 3. Frontend Setup
+> **Optional:** You can use Prisma Studio to visually browse your database:
+> ```bash
+> npm run prisma:studio
+> ```
+> This opens a web interface at `http://localhost:5555`.
 
-Open a new terminal and navigate to the client directory:
+### 4. Frontend Setup
+
+Open a **new terminal** (keep the backend running) and navigate to the client directory:
 
 ```bash
 cd client
+```
+
+Install dependencies:
+
+```bash
 npm install
 ```
 
@@ -144,6 +205,26 @@ The application will be available at `http://localhost:3000`
 ### Test Analytics
 - View total calculations count
 - View favorites count
+
+## Troubleshooting
+
+### Common Issues
+
+**PostgreSQL connection error:**
+- Ensure PostgreSQL service is running
+- Verify credentials in `server/.env` match your PostgreSQL setup
+- Check that the database `calcvault` exists
+
+**Port already in use:**
+- Port 5001 (backend) or 3000 (frontend) may be occupied
+- Change the port in `.env` (backend) or use `npm run dev -- -p 3001` (frontend)
+
+**Prisma migration errors:**
+- Run `npx prisma generate` to regenerate the Prisma client
+- If migrations fail, try `npx prisma migrate reset` (warning: clears database)
+
+**Module not found errors:**
+- Delete `node_modules` folders and run `npm install` in both `server/` and `client/`
 
 ## Future Enhancements
 
