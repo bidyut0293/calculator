@@ -53,7 +53,21 @@ calcvault/
 
 ## Quick Start
 
-For experienced developers, here's the fastest way to get running:
+### Option 1: Using Docker (Recommended)
+
+The fastest way to run the entire application with zero setup:
+
+```bash
+# 1. Make sure Docker Desktop is installed and running
+# 2. Build and start all containers
+docker compose up --build
+
+# 3. Open in browser
+# Frontend: http://localhost:3000
+# Backend:  http://localhost:5001
+```
+
+### Option 2: Manual Setup (Without Docker)
 
 ```bash
 # 1. Set up database (PostgreSQL must be running)
@@ -74,17 +88,99 @@ npm run dev
 
 Then open `http://localhost:3000` in your browser.
 
+---
+
 ## Setup Instructions
 
 ### Prerequisites
 
 - **Node.js** 18+ (with npm or yarn)
-- **PostgreSQL** 14+ (must be running)
+- **PostgreSQL** 14+ (must be running, only for manual setup)
 - **Git** (for cloning the repository)
+- **Docker Desktop** (optional, for Docker setup)
+
+---
+
+## Docker Setup (Recommended)
+
+Docker runs the entire application (PostgreSQL + Backend + Frontend) in isolated containers, so you don't need to install Node.js or PostgreSQL locally.
+
+### Quick Start with Docker
+
+```bash
+# 1. Make sure Docker Desktop is running
+#    (Check system tray for the whale icon)
+
+# 2. Build and start everything in one command
+docker compose up --build
+
+# 3. Access the application
+# Frontend: http://localhost:3000
+# Backend:  http://localhost:5001
+```
+
+### Run in Background
+
+```bash
+docker compose up --build -d
+```
+
+### Stop All Containers
+
+```bash
+docker compose down
+```
+
+### View Logs
+
+```bash
+docker compose logs -f
+```
+
+### Rebuild a Specific Service
+
+```bash
+docker compose up --build server
+```
+
+### Docker Architecture
+
+The application runs in **3 containers**:
+
+| Container | Service | Port |
+|-----------|---------|------|
+| `calcvault-postgres` | PostgreSQL 16 | 5432 |
+| `calcvault-server` | Express Backend API | 5001 |
+| `calcvault-client` | Next.js Frontend | 3000 |
+
+### Docker Files
+
+| File | Purpose |
+|------|---------|
+| `docker-compose.yml` | Orchestrates all 3 containers |
+| `server/Dockerfile` | Backend container build instructions |
+| `client/Dockerfile` | Frontend container build instructions (multi-stage build) |
+| `server/.dockerignore` | Files excluded from backend Docker build |
+| `client/.dockerignore` | Files excluded from frontend Docker build |
+
+> **Note:** The Dockerfiles use **multi-stage builds** for smaller image sizes and run containers as **non-root users** for security.
+
+### Troubleshooting Docker
+
+**Port 5432 already in use:**
+Your local PostgreSQL is running. Either stop it or change the port in `docker-compose.yml` to `"5433:5432"`.
+
+**Server can't connect to database:**
+Ensure `DATABASE_URL` in `docker-compose.yml` uses `postgres` (service name), not `localhost`.
+
+**Containers won't start:**
+Check logs: `docker compose logs`
+
+---
+
+## Manual Setup (Without Docker)
 
 ### 1. Clone and Install
-
-Clone the repository (if not already done):
 
 ```bash
 git clone <repository-url>
@@ -99,19 +195,12 @@ Make sure PostgreSQL is running, then create a database named `calcvault`:
 CREATE DATABASE calcvault;
 ```
 
-> **Note:** If you prefer a different database name, you'll need to update the `DATABASE_URL` in `server/.env`.
+> **Note:** If you prefer a different database name, update `DATABASE_URL` in `server/.env`.
 
 ### 3. Backend Setup
 
-Open a terminal and navigate to the server directory:
-
 ```bash
 cd server
-```
-
-Install dependencies:
-
-```bash
 npm install
 ```
 
@@ -131,9 +220,9 @@ JWT_SECRET=your_jwt_secret_key_here
 NODE_ENV=development
 ```
 
-> **Important:** The `.env` file contains sensitive information. Never commit it to version control. A `.env.example` file is provided with placeholder values.
+> **Important:** Never commit `.env` to version control.
 
-Run Prisma migrations to set up the database schema:
+Run Prisma migrations:
 
 ```bash
 npx prisma migrate dev --name init
@@ -148,33 +237,60 @@ npm run dev
 
 The API will be available at `http://localhost:5001`
 
-> **Optional:** You can use Prisma Studio to visually browse your database:
-> ```bash
-> npm run prisma:studio
-> ```
-> This opens a web interface at `http://localhost:5555`.
-
 ### 4. Frontend Setup
 
-Open a **new terminal** (keep the backend running) and navigate to the client directory:
+Open a **new terminal** and navigate to the client directory:
 
 ```bash
 cd client
-```
-
-Install dependencies:
-
-```bash
 npm install
-```
-
-Start the frontend development server:
-
-```bash
 npm run dev
 ```
 
 The application will be available at `http://localhost:3000`
+
+---
+
+## Production Deployment
+
+For deploying to a production server (e.g., AWS EC2, DigitalOcean), see the comprehensive deployment guide:
+
+➡️ **`server/DOCKER_SERVER_DEPLOYMENT.md`**
+
+This guide covers:
+- Installing Docker on a Linux server
+- Setting up Nginx reverse proxy with SSL (Let's Encrypt)
+- Database backups (automated)
+- Security hardening (firewall, fail2ban, non-root users)
+- Monitoring and troubleshooting
+
+### Quick Deploy to Server
+
+```bash
+# SSH into your server
+ssh root@your-server-ip
+
+# Install Docker
+curl -fsSL https://get.docker.com | sh
+
+# Clone the project
+git clone https://github.com/bidyut0293/calculator.git /opt/calcvault
+cd /opt/calcvault
+
+# Create production environment file
+cat > server/.env.production << 'EOF'
+PORT=5001
+DATABASE_URL=postgresql://calcvault_user:STRONG_PASSWORD@postgres:5432/calcvault_prod?schema=public
+JWT_SECRET=$(openssl rand -hex 64)
+NODE_ENV=production
+FRONTEND_URL=https://your-domain.com
+EOF
+
+# Deploy
+docker compose up --build -d
+```
+
+---
 
 ## API Endpoints
 
@@ -188,9 +304,9 @@ The application will be available at `http://localhost:3000`
 
 ## Testing the Application
 
-1. **Start PostgreSQL** - Ensure your PostgreSQL server is running
-2. **Start Backend** - Run `npm run dev` in the `server` directory
-3. **Start Frontend** - Run `npm run dev` in the `client` directory
+1. **Start PostgreSQL** - Ensure your PostgreSQL server is running (or use Docker)
+2. **Start Backend** - Run server
+3. **Start Frontend** - Run client
 4. **Open Browser** - Navigate to `http://localhost:3000`
 
 ### Test Calculator
@@ -218,6 +334,12 @@ The application will be available at `http://localhost:3000`
 **Port already in use:**
 - Port 5001 (backend) or 3000 (frontend) may be occupied
 - Change the port in `.env` (backend) or use `npm run dev -- -p 3001` (frontend)
+
+**Docker: Port 5432 already in use:**
+- Your local PostgreSQL is running. Stop it or change port mapping: `"5433:5432"`
+
+**Docker: Server can't connect to database:**
+- Ensure `DATABASE_URL` uses `postgres` (Docker service name), not `localhost`
 
 **Prisma migration errors:**
 - Run `npx prisma generate` to regenerate the Prisma client

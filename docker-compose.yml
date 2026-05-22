@@ -1,0 +1,54 @@
+version: "3.8"
+
+services:
+  # ── PostgreSQL Database ──────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: calcvault-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: calcvault
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend Server (Express + Prisma) ────────────────────
+  server:
+    build:
+      context: ./server
+    container_name: calcvault-server
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 5001
+      DATABASE_URL: postgresql://postgres:root@postgres:5432/calcvault?schema=public
+      JWT_SECRET: your_jwt_secret_key_here
+      NODE_ENV: production
+    ports:
+      - "5001:5001"
+
+  # ── Frontend Client (Next.js) ────────────────────────────
+  client:
+    build:
+      context: ./client
+    container_name: calcvault-client
+    restart: always
+    depends_on:
+      - server
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:5001/api
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:
